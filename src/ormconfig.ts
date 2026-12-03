@@ -1,4 +1,5 @@
 import { ConnectionOptions } from 'typeorm';
+import { databaseConnection } from './config/database.config';
 //https://github.com/ambroiseRabier/typeorm-nestjs-migration-example
 
 //***********************************************************************//
@@ -22,8 +23,7 @@ import { ConnectionOptions } from 'typeorm';
 // Check typeORM documentation for more information.
 const config: ConnectionOptions = {
   type: 'mysql',
-  socketPath: process.env.SOCKET_PATH,
-  port: Number(process.env.DATABASE_PORT),
+  ...databaseConnection(),
   username: process.env.DATABASE_USER,
   password: process.env.DATABASE_PASSWORD,
   database: process.env.DATABASE_NAME,
