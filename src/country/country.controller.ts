@@ -58,21 +58,25 @@ export class CountryController implements CrudController<Country> {
     @ParsedRequest() req: CrudRequest,
     @ParsedBody() dto: Country,
   ) {
-    const coun_sec = dto.countrysector;
+    const coun_sec = dto.countrysector ?? [];
 
-    const old_countrysector = (
-      await this.CountryRepo.findOne({ where: { id: dto.id } })
-    ).countrysector;
+    const old_countrysector =
+      (await this.CountryRepo.findOne({ where: { id: dto.id } }))
+        ?.countrysector ?? [];
 
-    const sec = old_countrysector.filter(
-      (a) => !coun_sec.some((b) => a.sectorId == b.sector.id),
+    const removed = old_countrysector.filter(
+      (a) => !coun_sec.some((b) => a.sectorId == b.sector?.id),
     );
 
-    sec.forEach((a) => this.CountrySectorRepo.delete(a.id));
+    // Awaited: an un-awaited failure here is an unhandled rejection, which stops the process.
+    for (const row of removed) {
+      await this.CountrySectorRepo.delete(row.id);
+    }
     const coun = await this.base.updateOneBase(req, dto);
-    coun_sec.forEach((a) => {
-      (a.countryId = dto.id), this.CountrySectorRepo.save(a);
-    });
+    for (const row of coun_sec) {
+      row.countryId = dto.id;
+      await this.CountrySectorRepo.save(row);
+    }
 
     return coun;
   }
@@ -85,21 +89,16 @@ export class CountryController implements CrudController<Country> {
   ): Promise<Country> {
     dto.isSystemUse = true;
 
-    let x = 0;
-
-    dto.countrysector.map((a) => {
-      a.country.id = dto.id;
-      a.sector.id = dto.countrysector[x].sector.id;
-      x++;
-    });
-
-    try {
-      dto.countrysector.map(async (a) => {
-        const lms = await this.CountrySectorRepo.save(await a);
-      });
-    } catch (error) {}
-
+    // The sector rows need the new country's id, so they are saved after the country.
+    const sectors = dto.countrysector ?? [];
+    dto.countrysector = undefined;
     const coun = await this.base.createOneBase(req, dto);
+
+    for (const row of sectors) {
+      row.country = { id: coun.id } as Country;
+      row.countryId = coun.id;
+      await this.CountrySectorRepo.save(row);
+    }
 
     const audit: AuditDto = new AuditDto();
     audit.action = coun.name + ' Country Activated';
@@ -115,10 +114,8 @@ export class CountryController implements CrudController<Country> {
     return await this.service.getCountry(countryId);
   }
   @Post('oneCountry')
-  async updatecountry(
-    @Body() dto: Country,
-  ){
-    this.CountryRepo.save(dto)
+  async updatecountry(@Body() dto: Country) {
+    await this.CountryRepo.save(dto);
   }
 
   @ServiceAuth()

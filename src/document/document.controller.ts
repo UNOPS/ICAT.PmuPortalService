@@ -62,7 +62,8 @@ export class DocumentController implements CrudController<Documents> {
     const doc = new Documents();
     doc.documentOwnerId = oid;
     doc.documentOwner = docowner;
-    doc.fileName = file.originalname;
+    // Browsers send the name as UTF-8, but multer (busboy) decodes it as Latin-1.
+    doc.fileName = Buffer.from(file.originalname, 'latin1').toString('utf8');
     doc.mimeType = file.mimetype;
     doc.relativePath = path;
 
