@@ -1,8 +1,7 @@
-import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Crud, CrudController } from '@nestjsx/crud';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { Repository } from 'typeorm';
 import { AuditService } from './audit.service';
 import { AuditDto } from './dto/audit-dto';
@@ -36,7 +35,6 @@ export class AuditController implements CrudController<Audit> {
     return this;
   }
 
-  @UseGuards(JwtAuthGuard)
   @Post()
   create(@Body() auditDto: AuditDto) {
     return this.service.create(auditDto);

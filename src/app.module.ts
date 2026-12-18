@@ -1,5 +1,5 @@
-import { Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { ClassSerializerInterceptor, Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AllExceptionsFilter } from './shared/all-exceptions.filter';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
@@ -23,8 +23,6 @@ import { ProjectOwner } from './master-data/project-owner/projeect-owner.entity'
 import { FinancingSchemeController } from './master-data/financing-scheme/financing-scheme.controller';
 import { FinancingSchemeModule } from './master-data/financing-scheme/financing-scheme.module';
 import { DocumentModule } from './document/document.module';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
 import { ProjectOwnerModule } from './master-data/project-owner/project-owner.module';
 import { ProjectStatusModule } from './master-data/project-status/project-status.module';
 import { ConfigModule } from '@nestjs/config';
@@ -51,6 +49,8 @@ import { ApplicabilityController } from './master-data/applicability/applicabili
 import { MethodologyDataModule } from './master-data/methodology-data/methodology-data.module';
 import { MethodologyDataController } from './master-data/methodology-data/methodology-data.controller';
 import { TokenDetails } from './token_details';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { CountrySyncModule } from './country-sync/country-sync.module';
 
 @Module({
   imports: [
@@ -85,12 +85,6 @@ import { TokenDetails } from './token_details';
     AuthModule,
     UsersModule,
     InstitutionModule,
-    ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', '../static-files'),
-      renderPath: 'icatcountryportal',
-      exclude: ['/api*'],
-      serveStaticOptions: { index: false },
-    }),
     ConfigModule.forRoot({
       isGlobal: true,
     }),
@@ -104,9 +98,6 @@ import { TokenDetails } from './token_details';
         from: '"Admin" <icat@unops.org>',
       },
     }),
-    ServeStaticModule.forRoot({
-      rootPath: join(__dirname, '..', 'public'),
-    }),
     MethodologyModule,
     ApplicabilityModule,
     ProjectApprovalStatusModule,
@@ -115,6 +106,7 @@ import { TokenDetails } from './token_details';
     LearningMaterialModule,
     SubSectorModule,
     ReportModule,
+    CountrySyncModule,
   ],
   controllers: [
     AppController,
@@ -130,6 +122,12 @@ import { TokenDetails } from './token_details';
 
     ApplicabilityController,
   ],
-  providers: [{ provide: APP_FILTER, useClass: AllExceptionsFilter }, AppService,TokenDetails],
+  providers: [
+    { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_INTERCEPTOR, useClass: ClassSerializerInterceptor },
+    AppService,
+    TokenDetails,
+  ],
 })
 export class AppModule {}

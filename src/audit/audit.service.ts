@@ -12,6 +12,7 @@ import { User } from 'src/users/user.entity';
 import { Repository } from 'typeorm';
 import { AuditDto } from './dto/audit-dto';
 import { Audit } from './entity/audit.entity';
+import { describeError, logStructured } from 'src/shared/structured-log';
 
 @Injectable()
 export class AuditService extends TypeOrmCrudService<Audit> {
@@ -25,16 +26,33 @@ export class AuditService extends TypeOrmCrudService<Audit> {
     super(repo);
   }
 
-  async create(auditDto: AuditDto) {
-    if (auditDto.userName != undefined) {
-      this.contextUser = auditDto.userName;
-    } else {
-      this.contextUser = this.request.user.username;
+  // Callers don't await this, so it must never reject.
+  async create(auditDto: AuditDto): Promise<void> {
+    try {
+      await this.write(auditDto);
+    } catch (error) {
+      logStructured('ERROR', 'Audit entry not saved', {
+        component: 'audit',
+        actionStatus: auditDto.actionStatus,
+        error: describeError(error),
+      });
     }
+  }
 
-    const user = await this.userRepo.findOne({
-      where: { email: this.contextUser },
-    });
+  private async write(auditDto: AuditDto): Promise<void> {
+    this.contextUser = auditDto.userName ?? this.request?.user?.username;
+
+    const user = this.contextUser
+      ? await this.userRepo.findOne({ where: { email: this.contextUser } })
+      : null;
+
+    if (!user) {
+      logStructured('WARNING', 'Audit entry skipped: no matching user', {
+        component: 'audit',
+        actionStatus: auditDto.actionStatus,
+      });
+      return;
+    }
 
     const newAudit = new Audit();
     newAudit.action = auditDto.action;
@@ -42,9 +60,9 @@ export class AuditService extends TypeOrmCrudService<Audit> {
     newAudit.comment = auditDto.comment;
     newAudit.user = user;
     newAudit.userName = user.firstName;
-    newAudit.userType = user.userType.name;
+    newAudit.userType = user.userType?.name;
 
-    const newaudit = await this.repo.save(newAudit);
+    await this.repo.save(newAudit);
   }
 
   async getAuditDetails(

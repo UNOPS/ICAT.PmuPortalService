@@ -14,6 +14,14 @@ import { BaseTrackingEntity } from 'src/shared/entities/base.tracking.entity';
 import { Institution } from 'src/institution/institution.entity';
 import { Country } from 'src/country/entity/country.entity';
 
+// toPlainOnly: crud's updateOne runs plainToClass, so a two-way @Exclude reset these on every edit.
+export const USER_CREDENTIAL_FIELDS = [
+  'password',
+  'salt',
+  'resetToken',
+  'resetTokenExpiration',
+] as const;
+
 @Entity()
 export class User extends BaseTrackingEntity {
   constructor() {
@@ -65,18 +73,19 @@ export class User extends BaseTrackingEntity {
   @JoinColumn({ name: 'countryId' })
   country?: Country;
 
-  @Exclude()
+  @Exclude({ toPlainOnly: true })
   @Column()
   salt: string;
 
-  @Exclude()
+  @Exclude({ toPlainOnly: true })
   @Column()
   password: string;
 
-  @Exclude()
+  @Exclude({ toPlainOnly: true })
   @Column({ nullable: true })
   resetToken: string;
 
+  @Exclude({ toPlainOnly: true })
   @Column({ type: 'timestamp', nullable: true })
   resetTokenExpiration: Date;
 

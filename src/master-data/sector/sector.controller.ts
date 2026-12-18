@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Request } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   Crud,
@@ -11,11 +11,11 @@ import {
 } from '@nestjsx/crud';
 import { AuditService } from 'src/audit/audit.service';
 import { AuditDto } from 'src/audit/dto/audit-dto';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { Repository } from 'typeorm';
 import { SubSector } from '../sub-sector/entity/sub-sector.entity';
 import { Sector } from './sector.entity';
 import { SectorService } from './sector.service';
+import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
 
 @Crud({
   model: {
@@ -49,6 +49,7 @@ export class SectorController implements CrudController<Sector> {
     return this;
   }
 
+  @ServiceAuth()
   @Override()
   async getMany(
     @ParsedRequest() req: CrudRequest,
@@ -76,7 +77,6 @@ export class SectorController implements CrudController<Sector> {
     );
   }
 
-  @UseGuards(JwtAuthGuard)
   @Override()
   async createOne(
     @Request() request,

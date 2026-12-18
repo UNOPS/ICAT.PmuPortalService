@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Request } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
   Crud,
@@ -10,15 +10,18 @@ import {
 } from '@nestjsx/crud';
 import { AuditService } from 'src/audit/audit.service';
 import { AuditDto } from 'src/audit/dto/audit-dto';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { Repository } from 'typeorm';
 import { CountryService } from './country.service';
 import { CountrySector } from './entity/country-sector.entity';
 import { Country } from './entity/country.entity';
+import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
 
 @Crud({
   model: {
     type: Country,
+  },
+  routes: {
+    getManyBase: { decorators: [ServiceAuth()] },
   },
   query: {
     join: {
@@ -49,7 +52,6 @@ export class CountryController implements CrudController<Country> {
     return this;
   }
 
-  @UseGuards(JwtAuthGuard)
   @Override()
   async updateOne(
     @Request() request,
@@ -75,7 +77,6 @@ export class CountryController implements CrudController<Country> {
     return coun;
   }
 
-  @UseGuards(JwtAuthGuard)
   @Override()
   async createOne(
     @Request() request,
@@ -120,6 +121,7 @@ export class CountryController implements CrudController<Country> {
     this.CountryRepo.save(dto)
   }
 
+  @ServiceAuth()
   @Get('country-sector')
   async getCountrySector(): Promise<any> {
     return this.CountrySectorRepo.find();
