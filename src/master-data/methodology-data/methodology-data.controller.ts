@@ -2,10 +2,14 @@ import { Controller } from '@nestjs/common';
 import { Crud, CrudController } from '@nestjsx/crud';
 import { MethodologyData } from './methodology-data.entity';
 import { MethodologyDataService } from './methodology-data.service';
+import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
 
 @Crud({
   model: {
     type: MethodologyData,
+  },
+  routes: {
+    getManyBase: { decorators: [ServiceAuth()] },
   },
   query: {
     join: {

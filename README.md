@@ -94,6 +94,11 @@ The environment variables should be declared as follow:
 | `COUNTRY_LOGIN_URL`          | Country Service Web URL + `/login`           |
 | `PMU_RESET_PASSWORD_URL`     | PMU Service Web URL + `/reset-password`      |
 | `COUNTRY_RESET_PASSWORD_URL` | Country Service Web URL + `/reset-password`  |
+| `JWT_SECRET`                 | Secret that signs the PMU user tokens        |
+| `CORS_ORIGINS`               | Comma-separated allowed browser origins      |
+| `API_KEY_1` / `API_KEY_2`    | Service key(s) accepted from the Country Scheduler on its pulls |
+| `COUNTRY_SCHEDULER_URL`      | Country Scheduler URL, for `/country-sync` pushes |
+| `COUNTRY_SCHEDULER_API_KEY`  | Key sent to the Country Scheduler (its `PMU_SYNC_API_KEY`) |
 
 > (*) Can be used the Database Host or the Database Socket Path depending of the database configuration
 

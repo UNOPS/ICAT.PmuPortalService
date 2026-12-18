@@ -9,6 +9,7 @@ import {
   ParsedRequest,
 } from '@nestjsx/crud';
 import { Sector } from 'src/master-data/sector/sector.entity';
+import { UserType } from 'src/users/user.type.entity';
 import { Repository } from 'typeorm';
 import { LearningMaterialSector } from './entity/learning-material-sector.entity';
 import { LearningMaterialUserType } from './entity/learning-material-usertype.entity';
@@ -17,10 +18,14 @@ import { LearningMaterial } from './entity/learning-material.entity';
 import { LearningMaterialSectorService } from './learning-material-sector.service';
 import { LearningMaterialUsreTypeService } from './learning-material-usertype.service';
 import { LearningMaterialService } from './learning-material.service';
+import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
 
 @Crud({
   model: {
     type: LearningMaterial,
+  },
+  routes: {
+    getManyBase: { decorators: [ServiceAuth()] },
   },
   query: {
     join: {
@@ -98,46 +103,44 @@ export class LearningMaterialController
     @ParsedRequest() req: CrudRequest,
     @ParsedBody() dto: LearningMaterial,
   ): Promise<LearningMaterial> {
-    let  lm = await this.base.createOneBase(req, dto);
-    lm.learningMaterialsector =dto.learningMaterialsector;
-    lm.learningMaterialusertype =dto.learningMaterialusertype;
+    const lm = await this.base.createOneBase(req, dto);
+    const sectors = dto.learningMaterialsector ?? [];
+    const userTypes = dto.learningMaterialusertype ?? [];
 
-    dto.learningMaterialsector.map((a) => {
-      a.learningMaterial2.id = lm.id;
-      a.sector.id = dto.learningMaterialsector[0].sector.id;
-    });
-    try {
-      dto.learningMaterialsector.map(async (a) => {
-        const lms = await this.LearningMaterialSectorRepo.save(await a);
-        lm.learningMaterialsector.push(lms);
-      });
-    } catch (error) {}
+    const sectorId = sectors[0]?.sector?.id;
+    const userTypeId = userTypes[0]?.userType?.id;
+    const material = { id: lm.id } as LearningMaterial;
 
-    dto.learningMaterialusertype.map((b) => {
-      b.learningMaterial.id = lm.id;
-      b.userType.id = dto.learningMaterialusertype[0].userType.id;
-    });
-    try {
-      dto.learningMaterialusertype.map(async (b) => {
-        b.userid = b.userType.id;
-        if (b.userType.id > 5) {
-          b.userType = null;
-        }
+    lm.learningMaterialsector = [];
+    for (const row of sectors) {
+      row.learningMaterial2 = material;
+      row.sector = { id: sectorId } as Sector;
+      lm.learningMaterialsector.push(
+        await this.LearningMaterialSectorRepo.save(row),
+      );
+    }
 
-        const lmus = await this.LearningMaterialUserTypeRepo.save(await b);
-        lm.learningMaterialusertype.push(lmus);
-      });
-    } catch (error) {}
-    
+    lm.learningMaterialusertype = [];
+    for (const row of userTypes) {
+      row.learningMaterial = material;
+      row.userid = userTypeId;
+      // PMU's user_type table only has ids 1-5; `userid` keeps the real id.
+      row.userType = userTypeId > 5 ? null : ({ id: userTypeId } as UserType);
+      lm.learningMaterialusertype.push(
+        await this.LearningMaterialUserTypeRepo.save(row),
+      );
+    }
 
-    return await lm;
+    return lm;
   }
 
+  @ServiceAuth()
   @Get('user-type')
   public async getalluserType() {
     return this.typeService.getdatails();
   }
 
+  @ServiceAuth()
   @Get('sector')
   public async getallsector() {
     return this.sectorService.getdatails();

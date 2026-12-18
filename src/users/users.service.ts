@@ -189,9 +189,7 @@ export class UsersService extends TypeOrmCrudService<User> {
 
   async validateUser(userName: string, password: string): Promise<boolean> {
     const user = await this.usersRepository.findOne({ where: { username: userName } });
-
-
-    return (await user).validatePassword(password);
+    return user ? user.validatePassword(password) : false;
   }
 
 
@@ -336,12 +334,34 @@ export class UsersService extends TypeOrmCrudService<User> {
     }
   }
 
+  // Scheduler feed: password and salt become the country login; the reset token is left out.
   async findUserByUserType() {
-    const data = await this.repo
+    return this.repo
       .createQueryBuilder('u')
-      .select('*')
-      .where('u.userTypeId = 2')
-      .execute();
-    return data;
+      .select([
+        'u.id AS id',
+        'u.uniqueIdentification AS uniqueIdentification',
+        'u.userTypeId AS userTypeId',
+        'u.countryId AS countryId',
+        'u.institutionId AS institutionId',
+        'u.firstName AS firstName',
+        'u.lastName AS lastName',
+        'u.username AS username',
+        'u.email AS email',
+        'u.telephone AS telephone',
+        'u.mobile AS mobile',
+        'u.mrvInstitution AS mrvInstitution',
+        'u.salt AS salt',
+        'u.password AS password',
+        'u.canNotDelete AS canNotDelete',
+        'u.deletedAt AS deletedAt',
+        'u.createdBy AS createdBy',
+        'u.createdOn AS createdOn',
+        'u.editedBy AS editedBy',
+        'u.editedOn AS editedOn',
+        'u.status AS status',
+      ])
+      .where('u.userTypeId = :userTypeId', { userTypeId: 2 })
+      .getRawMany();
   }
 }

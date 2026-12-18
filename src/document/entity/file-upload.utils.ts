@@ -1,5 +1,7 @@
 import { ConfigService } from '@nestjs/config';
+import { BadRequestException } from '@nestjs/common';
 import { extname, join } from 'path';
+import { isDocumentOwnerName } from './document-owner.entity';
 const path = require('path');
 const fs = require('fs');
 
@@ -27,7 +29,12 @@ export const editFileName = (req, file, callback) => {
 export const statticFileLocation = 'static-files';
 
 export const fileLocation = (req, file, callback) => {
-  const dir = join(statticFileLocation, req.params.owner, req.params.oid);
+  const { owner, oid } = req.params;
+  if (!isDocumentOwnerName(owner) || !/^\d+$/.test(oid)) {
+    callback(new BadRequestException('Invalid document owner or id'), '');
+    return;
+  }
+  const dir = join(statticFileLocation, owner, oid);
 
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(

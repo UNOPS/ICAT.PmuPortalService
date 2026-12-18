@@ -3,7 +3,7 @@ import { statticFileLocation } from './entity/file-upload.utils';
 import { DocumentOwner } from './entity/document-owner.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { TypeOrmCrudService } from '@nestjsx/crud-typeorm';
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Documents } from './entity/document.entity';
 import { join } from 'path';
 const fs = require('fs');
@@ -44,6 +44,30 @@ export class DocumentService extends TypeOrmCrudService<Documents> {
 
   getDocument(id: number): Promise<Documents> {
     return this.repo.findOne({ where: { id: id } });
+  }
+
+  async getDocumentOrFail(id: number): Promise<Documents> {
+    const doc = await this.getDocument(id);
+    if (!doc) {
+      throw new NotFoundException();
+    }
+    return doc;
+  }
+
+  async resolveStoredFile(relativePath: string): Promise<string> {
+    const root = path.resolve(statticFileLocation);
+    const fullPath = path.resolve(root, relativePath ?? '');
+    if (!fullPath.startsWith(root + path.sep)) {
+      throw new NotFoundException();
+    }
+    try {
+      const stat = await fs.promises.stat(fullPath);
+      if (stat.isFile()) {
+        return fullPath;
+      }
+    } catch {
+    }
+    throw new NotFoundException();
   }
 
   async getDocuments(oid: number, owner: DocumentOwner): Promise<Documents[]> {

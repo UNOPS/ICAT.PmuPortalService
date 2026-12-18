@@ -5,19 +5,26 @@ import { DocumentService } from './document.service';
 import { Crud, CrudController, CrudRequest } from '@nestjsx/crud';
 import { Documents } from './entity/document.entity';
 import {
+  BadRequestException,
   Controller,
   Post,
   UploadedFile,
   UseInterceptors,
   Body,
   Param,
+  ParseIntPipe,
   Req,
   Get,
   StreamableFile,
   Res,
+  UnauthorizedException,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Request, Response } from 'express';
 import { join } from 'path';
 import { createReadStream } from 'fs';
+import { Public } from 'src/auth/decorators/public.decorator';
+import { contentDisposition } from './content-disposition.util';
 const multer = require('multer');
 
 @Crud({
@@ -27,7 +34,10 @@ const multer = require('multer');
 })
 @Controller('document')
 export class DocumentController implements CrudController<Documents> {
-  constructor(public service: DocumentService) {}
+  constructor(
+    public service: DocumentService,
+    private readonly jwtService: JwtService,
+  ) {}
 
   @Post('upload')
   uploadFile(@Body() file: Documents) {}
@@ -77,21 +87,47 @@ export class DocumentController implements CrudController<Documents> {
     return await this.service.getDocuments(oid, docowner);
   }
 
+  // Public for learning materials linked from the country portals; other documents need a JWT.
+  @Public()
   @Get('downloadDocument/:state/:did')
   async downloadDocuments(
-    @Res({ passthrough: true }) res,
-    @Param('did') did: number,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Param('did', ParseIntPipe) did: number,
     @Param('state') state: string,
   ): Promise<StreamableFile> {
-    const doc: Documents = await this.service.getDocument(did);
+    if (state !== 'attachment' && state !== 'inline') {
+      throw new BadRequestException('state must be attachment or inline');
+    }
 
+    const doc = await this.service.getDocumentOrFail(did);
+    if (Number(doc.documentOwner) !== DocumentOwner.LearningMaterial) {
+      await this.assertPmuUser(req);
+    }
+
+    const filePath = await this.service.resolveStoredFile(doc.relativePath);
     res.set({
-      'Content-Type': `${doc.mimeType}`,
-      'Content-Disposition': `${state}; filename=${doc.fileName}`,
+      'Content-Type': doc.mimeType || 'application/octet-stream',
+      'Content-Disposition': contentDisposition(state, doc.fileName),
+      'X-Content-Type-Options': 'nosniff',
     });
 
-    const file = createReadStream(`./static-files/${doc.relativePath}`);
+    return new StreamableFile(createReadStream(filePath));
+  }
 
-    return new StreamableFile(file);
+  private async assertPmuUser(req: Request): Promise<void> {
+    const header = req.headers.authorization;
+    const token =
+      typeof header === 'string' && header.startsWith('Bearer ')
+        ? header.slice('Bearer '.length).trim()
+        : '';
+    if (!token) {
+      throw new UnauthorizedException();
+    }
+    try {
+      await this.jwtService.verifyAsync(token);
+    } catch {
+      throw new UnauthorizedException();
+    }
   }
 }

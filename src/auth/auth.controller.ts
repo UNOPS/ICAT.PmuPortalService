@@ -10,6 +10,7 @@ import { EmailNotificationService } from 'src/notifications/email.notification.s
 import { AuditService } from 'src/audit/audit.service';
 import { AuditDto } from 'src/audit/dto/audit-dto';
 import { v4 as uuidv4 } from 'uuid';
+import { Public } from './decorators/public.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -23,6 +24,7 @@ export class AuthController {
     private readonly auditService: AuditService,
   ) {}
 
+  @Public()
   @Post('auth/login')
   async login(@Body() authCredentialDto: AuthCredentialDto): Promise<any> {
     this.username = authCredentialDto.username;
@@ -38,6 +40,7 @@ export class AuthController {
     return await this.authService.login(authCredentialDto);
   }
 
+  @Public()
   @Get('auth/validate-reset-password/:email/:token')
   async validateResetPassword(
     @Param('email') email: string,
@@ -46,6 +49,7 @@ export class AuthController {
     return await this.usersService.validateResetPasswordRequest(email, token);
   }
 
+  @Public()
   @Put('auth/reset-password')
   async resetPassword(@Body() resetPwd: ResetPassword): Promise<boolean> {
     if (
@@ -64,6 +68,7 @@ export class AuthController {
     return false;
   }
 
+  @Public()
   @Post('auth/forgot-password')
   async forgotPassword(
     @Body() forgotparam: ForgotPasswordDto,

@@ -3,7 +3,6 @@ import {
   Get,
   Query,
   Request,
-  UseGuards,
   Inject,
 } from '@nestjs/common';
 import {
@@ -22,7 +21,6 @@ import { Country } from 'src/country/entity/country.entity';
 import { Repository } from 'typeorm';
 import { AuditService } from 'src/audit/audit.service';
 import { AuditDto } from 'src/audit/dto/audit-dto';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { REQUEST } from '@nestjs/core';
 
 @Crud({
@@ -104,7 +102,6 @@ export class InstitutionController implements CrudController<Institution> {
     return await this.service.softDelete(institutionId);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Override()
   async createOne(
     @Request() request,
@@ -148,7 +145,6 @@ export class InstitutionController implements CrudController<Institution> {
   }
 
   @Override()
-  @UseGuards(JwtAuthGuard)
   async updateOne(
     @Request() request,
     @ParsedRequest() req: CrudRequest,

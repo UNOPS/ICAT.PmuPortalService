@@ -8,7 +8,6 @@ import {
   Post,
   Query,
   Request,
-  UseGuards,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
@@ -17,20 +16,24 @@ import {
   CrudController,
   CrudRequest,
   Override,
+  ParsedBody,
   ParsedRequest,
 } from '@nestjsx/crud';
 import { AuditService } from 'src/audit/audit.service';
 import { AuditDto } from 'src/audit/dto/audit-dto';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
 import { Institution } from 'src/institution/institution.entity';
 import { Repository } from 'typeorm';
 import { CreateUserDto } from './dto/create-user.dto';
-import { User } from './user.entity';
+import { User, USER_CREDENTIAL_FIELDS } from './user.entity';
 import { UsersService } from './users.service';
+import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
 
 @Crud({
   model: {
     type: User,
+  },
+  routes: {
+    exclude: ['createManyBase', 'replaceOneBase'],
   },
   query: {
     join: {
@@ -58,7 +61,6 @@ export class UsersController implements CrudController<User> {
     private readonly auditService: AuditService,
   ) {}
 
-  @UseGuards(JwtAuthGuard)
   @Post()
   create(@Body() createUserDto: CreateUserDto): Promise<User> {
     const audit: AuditDto = new AuditDto();
@@ -78,6 +80,7 @@ export class UsersController implements CrudController<User> {
     return this.service.chnageStatus(id, status);
   }
 
+  @ServiceAuth()
   @Get('findUserBy')
   async findUserByUserType(@Request() request): Promise<any> {
     return await this.service.findUserByUserType();
@@ -105,6 +108,14 @@ export class UsersController implements CrudController<User> {
 
   get base(): CrudController<User> {
     return this;
+  }
+
+  @Override()
+  updateOne(@ParsedRequest() req: CrudRequest, @ParsedBody() dto: User) {
+    for (const field of USER_CREDENTIAL_FIELDS) {
+      delete dto[field];
+    }
+    return this.base.updateOneBase(req, dto);
   }
 
   @Override()

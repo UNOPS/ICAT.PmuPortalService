@@ -1,13 +1,16 @@
-import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Request } from '@nestjs/common';
 import { Crud, CrudController } from '@nestjsx/crud';
 import { Methodology } from './entity/methodology.entity';
 import { MethodologyService } from './methodology.service';
 import { TokenDetails, TokenReqestType } from 'src/token_details';
-import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
 
 @Crud({
   model: {
     type: Methodology,
+  },
+  routes: {
+    getManyBase: { decorators: [ServiceAuth()] },
   },
   query: {
     join: {
@@ -39,7 +42,6 @@ export class MethodologyController implements CrudController<Methodology> {
     return this;
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get(
     'methodology/methodologyinfo/:page/:limit/:sectorId/:filterText/:developedBy',
   )
