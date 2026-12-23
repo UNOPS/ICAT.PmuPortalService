@@ -108,14 +108,20 @@ After the application installation, the API Documentation is available in the ap
 
 ## Default Users
 
-Some default users are provided for the application test. The `Admin` user can create, edit or delete new users.
+The database file creates two users for testing. They have no password, so nobody can sign in with them until you set one. The `Admin` user can create, edit or delete new users.
 
-> We recommend deleting the default users before deploying the application to production.
+| Role | Username | Description |
+| ---- | -------- | ----------- |
+| PMU Admin | pmu_admin@unops.org | User with administrative permissions |
+| PMU User | pmu_user@unops.org | Normal user |
 
-| Role      | Username  | Password | Description                          |
-| --------- | --------- | -------- | ------------------------------------ |
-| PMU Admin | pmu_admin | pmu1234  | User with administrative permissions |
-| PMU User  | pmu_user  | pmu1234  | Normal user                          |
+To set a password, run this in this repository's main folder after installing the dependencies, then run the SQL it prints on the database:
+
+```bash
+$ node -e 'const b=require("bcrypt"),s=b.genSaltSync(),[p,u]=process.argv.slice(1);console.log(`UPDATE user SET salt="${s}", password="${b.hashSync(p,s)}" WHERE username="${u}";`)' 'your-password' pmu_admin@unops.org
+```
+
+> Do this on local databases only. Delete the default users before deploying the application to production.
 
 ## Dependencies
 
