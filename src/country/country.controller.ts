@@ -15,6 +15,7 @@ import { CountryService } from './country.service';
 import { CountrySector } from './entity/country-sector.entity';
 import { Country } from './entity/country.entity';
 import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
+import { ICAT_ROLES, PMU_PORTAL_ROLES, PmuAccess } from 'src/auth/decorators/pmu-access.decorator';
 
 @Crud({
   model: {
@@ -52,35 +53,30 @@ export class CountryController implements CrudController<Country> {
     return this;
   }
 
+  @PmuAccess(PMU_PORTAL_ROLES, 'country')
   @Override()
   async updateOne(
     @Request() request,
     @ParsedRequest() req: CrudRequest,
     @ParsedBody() dto: Country,
   ) {
-    const coun_sec = dto.countrysector ?? [];
-
-    const old_countrysector =
-      (await this.CountryRepo.findOne({ where: { id: dto.id } }))
-        ?.countrysector ?? [];
-
-    const removed = old_countrysector.filter(
-      (a) => !coun_sec.some((b) => a.sectorId == b.sector?.id),
-    );
+    const id = Number(request.params.id);
+    const sectors = dto.countrysector ?? [];
+    // Saved separately below.
+    dto.countrysector = undefined;
+    const stored = await this.CountrySectorRepo.find({ where: { countryId: id } });
 
     // Awaited: an un-awaited failure here is an unhandled rejection, which stops the process.
-    for (const row of removed) {
+    for (const row of stored.filter((a) => !sectors.some((b) => a.sectorId == b.sector?.id))) {
       await this.CountrySectorRepo.delete(row.id);
     }
     const coun = await this.base.updateOneBase(req, dto);
-    for (const row of coun_sec) {
-      row.countryId = dto.id;
-      await this.CountrySectorRepo.save(row);
-    }
+    await this.saveSectors(id, sectors, stored);
 
     return coun;
   }
 
+  @PmuAccess(PMU_PORTAL_ROLES, 'country')
   @Override()
   async createOne(
     @Request() request,
@@ -94,11 +90,8 @@ export class CountryController implements CrudController<Country> {
     dto.countrysector = undefined;
     const coun = await this.base.createOneBase(req, dto);
 
-    for (const row of sectors) {
-      row.country = { id: coun.id } as Country;
-      row.countryId = coun.id;
-      await this.CountrySectorRepo.save(row);
-    }
+    const stored = await this.CountrySectorRepo.find({ where: { countryId: coun.id } });
+    await this.saveSectors(coun.id, sectors, stored);
 
     const audit: AuditDto = new AuditDto();
     audit.action = coun.name + ' Country Activated';
@@ -109,10 +102,28 @@ export class CountryController implements CrudController<Country> {
     return coun;
   }
 
+  private async saveSectors(
+    countryId: number,
+    rows: CountrySector[],
+    stored: CountrySector[],
+  ): Promise<void> {
+    for (const row of rows) {
+      // Ids of other countries' rows are dropped.
+      if (!stored.some((a) => a.id === Number(row.id))) {
+        delete row.id;
+      }
+      row.country = { id: countryId } as Country;
+      row.countryId = countryId;
+      await this.CountrySectorRepo.save(row);
+    }
+  }
+
   @Get('country1')
   async getCountry(@Query('countryId') countryId: number): Promise<any> {
     return await this.service.getCountry(countryId);
   }
+
+  @PmuAccess(ICAT_ROLES)
   @Post('oneCountry')
   async updatecountry(@Body() dto: Country) {
     await this.CountryRepo.save(dto);

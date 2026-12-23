@@ -4,12 +4,15 @@ import { Methodology } from './entity/methodology.entity';
 import { MethodologyService } from './methodology.service';
 import { TokenDetails, TokenReqestType } from 'src/token_details';
 import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
+import { PMU_PORTAL_ROLES, PmuAccess } from 'src/auth/decorators/pmu-access.decorator';
 
 @Crud({
   model: {
     type: Methodology,
   },
   routes: {
+    createOneBase: { decorators: [PmuAccess(PMU_PORTAL_ROLES, 'methodology')] },
+    updateOneBase: { decorators: [PmuAccess(PMU_PORTAL_ROLES, 'methodology')] },
     getManyBase: { decorators: [ServiceAuth()] },
   },
   query: {

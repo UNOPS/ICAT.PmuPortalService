@@ -7,6 +7,7 @@ import { Documents } from './entity/document.entity';
 import {
   BadRequestException,
   Controller,
+  ForbiddenException,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -25,6 +26,11 @@ import { join } from 'path';
 import { createReadStream } from 'fs';
 import { Public } from 'src/auth/decorators/public.decorator';
 import { contentDisposition } from './content-disposition.util';
+import { PMU_PORTAL_ROLES, PmuAccess } from 'src/auth/decorators/pmu-access.decorator';
+import { isActivePortalUser } from 'src/auth/pmu-scope';
+import { User } from 'src/users/user.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 const multer = require('multer');
 
 @Crud({
@@ -37,11 +43,14 @@ export class DocumentController implements CrudController<Documents> {
   constructor(
     public service: DocumentService,
     private readonly jwtService: JwtService,
+    @InjectRepository(User) private readonly users: Repository<User>,
   ) {}
 
+  @PmuAccess(PMU_PORTAL_ROLES)
   @Post('upload')
   uploadFile(@Body() file: Documents) {}
 
+  @PmuAccess(PMU_PORTAL_ROLES)
   @Post('upload2/:oid/:owner')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -70,10 +79,12 @@ export class DocumentController implements CrudController<Documents> {
     const newdoc = this.service.saveDocument(doc);
   }
 
+  @PmuAccess(PMU_PORTAL_ROLES)
   @Post('upload3/:oid')
   @UseInterceptors(FileInterceptor('file'))
   uploadFile3(@UploadedFile() file, @Param('oid') oid) {}
 
+  @PmuAccess(PMU_PORTAL_ROLES)
   @Post('delete/:docId')
   async deleteDoc(@Param('docId') docId: number) {
     return await this.service.deleteDocument(docId);
@@ -125,10 +136,15 @@ export class DocumentController implements CrudController<Documents> {
     if (!token) {
       throw new UnauthorizedException();
     }
+    let username: string;
     try {
-      await this.jwtService.verifyAsync(token);
+      username = (await this.jwtService.verifyAsync(token)).usr;
     } catch {
       throw new UnauthorizedException();
+    }
+    const user = username ? await this.users.findOne({ where: { username } }) : null;
+    if (!isActivePortalUser(user)) {
+      throw new ForbiddenException();
     }
   }
 }

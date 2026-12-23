@@ -27,6 +27,7 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { User, USER_CREDENTIAL_FIELDS } from './user.entity';
 import { UsersService } from './users.service';
 import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
+import { PMU_PORTAL_ROLES, PmuAccess } from 'src/auth/decorators/pmu-access.decorator';
 
 @Crud({
   model: {
@@ -61,6 +62,7 @@ export class UsersController implements CrudController<User> {
     private readonly auditService: AuditService,
   ) {}
 
+  @PmuAccess(PMU_PORTAL_ROLES, 'user')
   @Post()
   create(@Body() createUserDto: CreateUserDto): Promise<User> {
     const audit: AuditDto = new AuditDto();
@@ -72,6 +74,7 @@ export class UsersController implements CrudController<User> {
     return this.service.create(createUserDto);
   }
 
+  @PmuAccess(PMU_PORTAL_ROLES, 'user', 'id')
   @Patch('changeStatus')
   changeStatus(
     @Query('id') id: number,
@@ -101,6 +104,7 @@ export class UsersController implements CrudController<User> {
     return await this.service.findUserByUserName(userName);
   }
 
+  @PmuAccess(PMU_PORTAL_ROLES, 'user')
   @Delete(':id')
   remove(@Param('id') id: number): Promise<void> {
     return this.service.remove(id);
@@ -110,6 +114,7 @@ export class UsersController implements CrudController<User> {
     return this;
   }
 
+  @PmuAccess(PMU_PORTAL_ROLES, 'user')
   @Override()
   updateOne(@ParsedRequest() req: CrudRequest, @ParsedBody() dto: User) {
     for (const field of USER_CREDENTIAL_FIELDS) {

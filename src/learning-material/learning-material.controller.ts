@@ -19,6 +19,7 @@ import { LearningMaterialSectorService } from './learning-material-sector.servic
 import { LearningMaterialUsreTypeService } from './learning-material-usertype.service';
 import { LearningMaterialService } from './learning-material.service';
 import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
+import { PMU_PORTAL_ROLES, PmuAccess } from 'src/auth/decorators/pmu-access.decorator';
 
 @Crud({
   model: {
@@ -89,6 +90,7 @@ export class LearningMaterialController
     );
   }
 
+  @PmuAccess(PMU_PORTAL_ROLES)
   @Override()
   async deleteOne(@ParsedRequest() req: CrudRequest) {
     const id = req.parsed.paramsFilter;
@@ -97,6 +99,7 @@ export class LearningMaterialController
     return 1;
   }
 
+  @PmuAccess(PMU_PORTAL_ROLES)
   @Override()
   async createOne(
     @Request() request,

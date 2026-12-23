@@ -270,6 +270,7 @@ export class UsersService extends TypeOrmCrudService<User> {
       throw new Error('Invalid or expired token');
     }
   
+    user.salt = await bcrypt.genSalt();
     user.password = await bcrypt.hash(dto.password, user.salt);
     user.resetToken = null;
     user.resetTokenExpiration = null;

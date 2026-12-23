@@ -5,10 +5,11 @@ import { jwtConstants } from 'src/auth/constants';
 import { DocumentService } from './document.service';
 import { DocumentController } from './document.controller';
 import { Documents } from './entity/document.entity';
+import { User } from 'src/users/user.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Documents]),
+    TypeOrmModule.forFeature([Documents, User]),
     JwtModule.register({ secret: jwtConstants.secret }),
   ],
   providers: [DocumentService],
