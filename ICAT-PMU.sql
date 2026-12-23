@@ -18,12 +18,6 @@ SET @MYSQLDUMP_TEMP_LOG_BIN = @@SESSION.SQL_LOG_BIN;
 SET @@SESSION.SQL_LOG_BIN= 0;
 
 --
--- GTID state at the beginning of the backup 
---
-
-SET @@GLOBAL.GTID_PURGED=/*!80000 '+'*/ '5717ce23-36b0-11ee-8e76-42010a400006:1-1982924';
-
---
 -- Table structure for table `EmissionReductionDraftData`
 --
 
@@ -371,6 +365,7 @@ CREATE TABLE `institution` (
   CONSTRAINT `FK_4893e540d687978250eb88fa2dc` FOREIGN KEY (`typeId`) REFERENCES `institution_type` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+INSERT INTO `institution` (`id`,`name`,`description`,`sortOrder`,`isNational`,`address`,`contactNumber`,`typeId`,`uniqueIdentification`) VALUES (6,'PMU','Default PMU institution',1,0,'','',1,'8d0f6f0e-5a43-4a53-9d0c-0d3f0b1c6a06');
 
 --
 -- Table structure for table `institution_category`
@@ -944,9 +939,10 @@ CREATE TABLE `user` (
 
 LOCK TABLES `user` WRITE;
 /*!40000 ALTER TABLE `user` DISABLE KEYS */;
-INSERT INTO `user` VALUES ('-','2023-04-25 10:56:14','-','2023-04-25 10:56:14',0,300,'PMU','Admin','pmu_admin@unops.org','pmu_admin@unops.org','','',NULL,'$2b$10$VjmIb9mEvVwH7mV5lS8Edu','$2b$10$VjmIb9mEvVwH7mV5lS8Edu9VM2LeDpcj4ALS0Ekn3VGcYKJbNgKHu','',NULL,0,1,6,1,'979ee1e9-8711-4049-b1ef-7c512e50f85'),('-','2023-04-25 10:56:56','-','2023-04-25 10:56:56',0,301,'PMU','User','pmu_user@unops.org','pmu_user@unops.org','+12 39-819-2312','+89 71-972-3987',NULL,'n/a','','',NULL,0,3,6,1,'979ee1e9-8711-4049-b1ef-7c512e50f87');
+INSERT INTO `user` VALUES ('-','2023-04-25 10:56:14','-','2023-04-25 10:56:14',0,300,'PMU','Admin','pmu_admin@unops.org','pmu_admin@unops.org','','',NULL,'n/a','','',NULL,0,1,6,1,'979ee1e9-8711-4049-b1ef-7c512e50f85'),('-','2023-04-25 10:56:56','-','2023-04-25 10:56:56',0,301,'PMU','User','pmu_user@unops.org','pmu_user@unops.org','+12 39-819-2312','+89 71-972-3987',NULL,'n/a','','',NULL,0,3,6,1,'979ee1e9-8711-4049-b1ef-7c512e50f87');
 /*!40000 ALTER TABLE `user` ENABLE KEYS */;
 UNLOCK TABLES;
+ALTER TABLE `user` ADD COLUMN `resetTokenExpiration` timestamp NULL DEFAULT NULL;
 
 --
 -- Table structure for table `user_type`
