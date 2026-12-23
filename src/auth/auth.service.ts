@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { AuthCredentialDto } from './Dto/auth.credential.dto';
 import { AuditService } from 'src/audit/audit.service';
 import { UserTypeNames } from 'src/user-type/user-types-names';
+import { RecordStatus } from 'src/shared/entities/base.tracking.entity';
 
 @Injectable()
 export class AuthService {
@@ -24,9 +25,16 @@ export class AuthService {
 
   async login(authCredentialDto: AuthCredentialDto): Promise<any> {
     const { username, password } = authCredentialDto;
+    // TypeORM ignores an undefined condition, so a missing user name would match the first user.
+    if (!username || !password) {
+      return null;
+    }
 
     if (await this.usersService.validateUser(username, password)) {
       const selectedUser = await this.usersService.findByUserName(username);
+      if (selectedUser.status !== RecordStatus.Active) {
+        return null;
+      }
 
       const payload = {
         usr: (await selectedUser).username,

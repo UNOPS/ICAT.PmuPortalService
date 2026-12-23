@@ -50,6 +50,9 @@ import { MethodologyDataModule } from './master-data/methodology-data/methodolog
 import { MethodologyDataController } from './master-data/methodology-data/methodology-data.controller';
 import { TokenDetails } from './token_details';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { PmuAccessGuard } from './auth/guards/pmu-access.guard';
+import { User } from './users/user.entity';
+import { Methodology } from './methodology/entity/methodology.entity';
 import { CountrySyncModule } from './country-sync/country-sync.module';
 
 @Module({
@@ -69,6 +72,8 @@ import { CountrySyncModule } from './country-sync/country-sync.module';
       Country,
       NdcSet,
       EmissionReductioDraftDataEntity,
+      User,
+      Methodology,
     ]),
 
     ProjectModule,
@@ -124,7 +129,9 @@ import { CountrySyncModule } from './country-sync/country-sync.module';
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    // In this order: the access guard needs the user that the JWT guard sets.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PmuAccessGuard },
     { provide: APP_INTERCEPTOR, useClass: ClassSerializerInterceptor },
     AppService,
     TokenDetails,

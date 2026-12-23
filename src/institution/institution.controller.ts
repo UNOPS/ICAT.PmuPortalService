@@ -22,6 +22,10 @@ import { Repository } from 'typeorm';
 import { AuditService } from 'src/audit/audit.service';
 import { AuditDto } from 'src/audit/dto/audit-dto';
 import { REQUEST } from '@nestjs/core';
+import { ICAT_ROLES, PmuAccess } from 'src/auth/decorators/pmu-access.decorator';
+import { UserTypeNames } from 'src/user-type/user-types-names';
+
+const INSTITUTION_EDITORS = [...ICAT_ROLES, UserTypeNames.PMUAdmin];
 
 @Crud({
   model: {
@@ -97,11 +101,14 @@ export class InstitutionController implements CrudController<Institution> {
     });
   }
 
+  // Changes data although it is a GET, so it needs an explicit rule.
+  @PmuAccess(ICAT_ROLES)
   @Get('deactivateInstitution')
   async deactivateInstitution(@Query('institutionId') institutionId: number): Promise<any> {
     return await this.service.softDelete(institutionId);
   }
 
+  @PmuAccess(INSTITUTION_EDITORS, 'institution')
   @Override()
   async createOne(
     @Request() request,
@@ -144,6 +151,7 @@ export class InstitutionController implements CrudController<Institution> {
 
   }
 
+  @PmuAccess(INSTITUTION_EDITORS, 'institution')
   @Override()
   async updateOne(
     @Request() request,

@@ -1,16 +1,17 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Controller, Get, Query } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Crud, CrudController } from '@nestjsx/crud';
 import { Repository } from 'typeorm';
 import { AuditService } from './audit.service';
-import { AuditDto } from './dto/audit-dto';
 import { Audit } from './entity/audit.entity';
 
 @Crud({
   model: {
     type: Audit,
   },
+  // Read-only: entries are written by the services, never by a client.
+  routes: { only: ['getManyBase', 'getOneBase'] },
   query: {
     join: {
       country: {
@@ -33,11 +34,6 @@ export class AuditController implements CrudController<Audit> {
 
   get base(): CrudController<Audit> {
     return this;
-  }
-
-  @Post()
-  create(@Body() auditDto: AuditDto) {
-    return this.service.create(auditDto);
   }
 
   @Get(

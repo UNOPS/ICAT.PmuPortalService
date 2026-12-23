@@ -16,10 +16,14 @@ import { SubSector } from '../sub-sector/entity/sub-sector.entity';
 import { Sector } from './sector.entity';
 import { SectorService } from './sector.service';
 import { ServiceAuth } from 'src/auth/decorators/service-auth.decorator';
+import { PMU_PORTAL_ROLES, PmuAccess } from 'src/auth/decorators/pmu-access.decorator';
 
 @Crud({
   model: {
     type: Sector,
+  },
+  routes: {
+    updateOneBase: { decorators: [PmuAccess(PMU_PORTAL_ROLES)] },
   },
   query: {
     join: {
@@ -77,6 +81,7 @@ export class SectorController implements CrudController<Sector> {
     );
   }
 
+  @PmuAccess(PMU_PORTAL_ROLES)
   @Override()
   async createOne(
     @Request() request,
