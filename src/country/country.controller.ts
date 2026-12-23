@@ -60,10 +60,9 @@ export class CountryController implements CrudController<Country> {
     @ParsedRequest() req: CrudRequest,
     @ParsedBody() dto: Country,
   ) {
-    // The path decides which country changes, whatever id the body carries.
     const id = Number(request.params.id);
     const sectors = dto.countrysector ?? [];
-    // Saved separately below: saving the country with them would move rows of other countries here.
+    // Saved separately below.
     dto.countrysector = undefined;
     const stored = await this.CountrySectorRepo.find({ where: { countryId: id } });
 
@@ -109,7 +108,7 @@ export class CountryController implements CrudController<Country> {
     stored: CountrySector[],
   ): Promise<void> {
     for (const row of rows) {
-      // An id from another country would move that country's row to this one.
+      // Ids of other countries' rows are dropped.
       if (!stored.some((a) => a.id === Number(row.id))) {
         delete row.id;
       }

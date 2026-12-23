@@ -101,7 +101,7 @@ export class InstitutionController implements CrudController<Institution> {
     });
   }
 
-  // Changes data although it is a GET, so it needs an explicit rule.
+  // A GET that changes data.
   @PmuAccess(ICAT_ROLES)
   @Get('deactivateInstitution')
   async deactivateInstitution(@Query('institutionId') institutionId: number): Promise<any> {

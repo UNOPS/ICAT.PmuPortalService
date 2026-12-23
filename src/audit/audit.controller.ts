@@ -10,7 +10,6 @@ import { Audit } from './entity/audit.entity';
   model: {
     type: Audit,
   },
-  // Read-only: entries are written by the services, never by a client.
   routes: { only: ['getManyBase', 'getOneBase'] },
   query: {
     join: {

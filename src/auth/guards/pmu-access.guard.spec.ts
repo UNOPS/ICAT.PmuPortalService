@@ -57,7 +57,6 @@ function repository(rows: any[]) {
   return {
     findOne: jest.fn(async ({ where }) => {
       const [key, value] = Object.entries(where)[0];
-      // Like TypeORM: an empty condition matches the first row.
       return (
         rows.find(
           (row) => value === undefined || value === null || row[key] === value,

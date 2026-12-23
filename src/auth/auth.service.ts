@@ -25,7 +25,7 @@ export class AuthService {
 
   async login(authCredentialDto: AuthCredentialDto): Promise<any> {
     const { username, password } = authCredentialDto;
-    // TypeORM ignores an undefined condition, so a missing user name would match the first user.
+    // TypeORM ignores undefined conditions.
     if (!username || !password) {
       return null;
     }

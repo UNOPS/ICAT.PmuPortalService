@@ -7,7 +7,6 @@ import {
   PMU_PORTAL_ROLES,
 } from './decorators/pmu-access.decorator';
 
-/** User types each role may create, edit and (de)activate: the ones the PMU web offers it. */
 const MANAGED_USER_TYPES: Record<number, UserTypeNames[]> = {
   [UserTypeNames.ICATAdmin]: [
     UserTypeNames.ICATAdmin,
@@ -34,7 +33,7 @@ export function isIcat(actor: User): boolean {
   return ICAT_ROLES.includes(roleOf(actor));
 }
 
-/** Id of a relation sent as an object or a plain id. `undefined`: not sent. `null`: cleared or not an id. */
+/** `undefined`: not sent. `null`: cleared or invalid. */
 export function relationId(value: unknown): number | null | undefined {
   if (value === undefined) {
     return undefined;
@@ -51,7 +50,6 @@ export function toId(value: unknown): number | null {
   return isId && /^\d+$/.test(String(value)) ? Number(value) : null;
 }
 
-/** Tokens last ten days, so this is checked against the stored user, not the token. */
 export function isActivePortalUser(user: User | null): boolean {
   return (
     user?.status === RecordStatus.Active &&
@@ -70,7 +68,7 @@ export function canChangeCountry(
   return !!own && country?.institution?.id === own;
 }
 
-/** A methodology without a country is a template shared by all of them. */
+/** No country: a template shared by all. */
 export function canChangeMethodology(
   actor: User,
   country: Country | null,

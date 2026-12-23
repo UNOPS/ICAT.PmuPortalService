@@ -33,12 +33,7 @@ import { isValidApiKey } from '../utils/api-key.util';
 
 const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
-/**
- * Runs after JwtAuthGuard on every route and applies @PmuAccess().
- *
- * The user is read from the database, not from the token: tokens last ten days,
- * so a changed role or a deactivation has to count before they expire.
- */
+/** Checks the stored user, not the token: tokens last ten days. */
 @Injectable()
 export class PmuAccessGuard implements CanActivate {
   constructor(
@@ -57,7 +52,7 @@ export class PmuAccessGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest();
     if (!request.user) {
-      // JwtAuthGuard only lets a request without a user through for a valid service key.
+      // Only a valid service key gets here without a user.
       return isValidApiKey(request);
     }
 
@@ -96,7 +91,7 @@ export class PmuAccessGuard implements CanActivate {
     const targetId = rule.idQuery
       ? request.query?.[rule.idQuery]
       : request.params?.id ?? request.params?.countryId;
-    // A body id counts too: creating a record with the id of an existing one overwrites it.
+    // Saving with an existing id overwrites that record.
     const ids = [targetId, body.id]
       .filter((id) => id !== undefined && id !== null)
       .map(toId);
@@ -121,8 +116,7 @@ export class PmuAccessGuard implements CanActivate {
     }
   }
 
-  // Each check covers the record as stored and as it will be after the write, so
-  // nobody can take over a record or move one of theirs out of reach.
+  // Checks the record as stored and as it will be saved.
 
   private async isUserInScope(
     actor: User,
@@ -222,7 +216,7 @@ export class PmuAccessGuard implements CanActivate {
     return true;
   }
 
-  /** A relation left out of the body keeps its stored id; one that is cleared has none. */
+  /** A relation left out of the body keeps its stored id. */
   private idAfterWrite(
     sent: unknown,
     storedId: number | undefined,
@@ -230,7 +224,7 @@ export class PmuAccessGuard implements CanActivate {
     return sent === undefined ? storedId : relationId(sent);
   }
 
-  // Never queried without an id: TypeORM drops an empty condition and returns the first row.
+  // TypeORM ignores empty conditions and returns the first row.
   private async findCountry(
     id: number | null | undefined,
   ): Promise<Country | null> {

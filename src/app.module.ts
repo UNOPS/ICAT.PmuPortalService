@@ -129,7 +129,7 @@ import { CountrySyncModule } from './country-sync/country-sync.module';
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
-    // In this order: the access guard needs the user that the JWT guard sets.
+    // The JWT guard must run first.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: PmuAccessGuard },
     { provide: APP_INTERCEPTOR, useClass: ClassSerializerInterceptor },
